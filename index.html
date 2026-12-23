@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>校园生存挑战</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC",system-ui,sans-serif;
+    background:#1b2a6b;
+    background-image:radial-gradient(circle at 15% 10%,#2e4bb8 0,transparent 45%),radial-gradient(circle at 88% 90%,#6d2ea6 0,transparent 45%);
+    min-height:100dvh;color:#17203a;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:2.75rem}
+  .stage{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#fdf6e3;position:relative;overflow:hidden}
+  @media(min-width:560px){
+    .stage{height:min(920px,calc(100dvh - 36px));margin:18px auto;border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.5);border:4px solid #101a45}
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{flex:none;display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+  .daypill{background:#17203a;color:#fff;border-radius:999px;padding:6px 14px;font-weight:900;font-size:15px;white-space:nowrap}
+  .daypill b{color:#ffd23f;font-size:18px}
+  .weekday{font-size:13px;font-weight:700;color:#6b7394}
+  .spacer{flex:1}
+  .iconbtn{width:40px;height:40px;border-radius:12px;border:2px solid #17203a;background:#fff;font-size:17px;display:grid;place-items:center;padding:0;box-shadow:2px 2px 0 #17203a}
+  .iconbtn:active{transform:translate(2px,2px);box-shadow:0 0 0 #17203a}
+  .progress{flex:none;height:10px;margin:6px 14px 10px;background:#e8dfc8;border:2px solid #17203a;border-radius:999px;overflow:hidden}
+  .progress>i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,#ffd23f 0 12px,#ffb703 12px 24px);transition:width .5s ease}
+
+  /* ---------- stats ---------- */
+  .stats{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:0 14px}
+  .stat{background:#fff;border:2px solid #17203a;border-radius:14px;padding:7px 6px 8px;text-align:center;box-shadow:2px 2px 0 #17203a;position:relative;transition:transform .15s}
+  .stat .lab{font-size:12px;font-weight:900;letter-spacing:.04em}
+  .stat .num{font-size:19px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat .bar{height:6px;border-radius:99px;background:#eee7d2;overflow:hidden;margin-top:3px}
+  .stat .bar>i{display:block;height:100%;border-radius:99px;transition:width .55s cubic-bezier(.2,.9,.3,1.2)}
+  .stat.low{animation:shake .45s ease}
+  .stat.low .num{color:#e63946}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .delta{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-weight:900;font-size:15px;pointer-events:none;animation:floatUp 1.25s ease forwards;text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff;z-index:5}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-26px) scale(1)}}
+
+  /* ---------- card ---------- */
+  .cardwrap{flex:1;display:flex;flex-direction:column;padding:12px 14px 8px;min-height:0}
+  .card{flex:1;min-height:0;background:#fff;border:3px solid #17203a;border-radius:22px;box-shadow:5px 6px 0 #17203a;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;user-select:none;will-change:transform}
+  .scene{flex:none;height:min(238px,30dvh);min-height:148px;position:relative;overflow:hidden}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .cardbody{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .locbadge{position:absolute;left:12px;top:12px;background:#17203a;color:#fff;font-weight:900;font-size:13px;padding:5px 12px;border-radius:999px;letter-spacing:.06em}
+  .swipehint{position:absolute;top:12px;font-weight:900;font-size:15px;padding:5px 12px;border-radius:10px;border:2.5px solid;opacity:0;pointer-events:none;background:rgba(255,255,255,.92)}
+  .swipehint.left{left:12px;color:#e63946;border-color:#e63946;transform:rotate(-8deg)}
+  .swipehint.right{right:12px;color:#0a9396;border-color:#0a9396;transform:rotate(8deg)}
+  .cardbody{padding:16px 18px 18px}
+  .evtitle{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:27px;line-height:1.25;margin:0 0 8px}
+  .evtext{font-size:16.5px;line-height:1.65;color:#39415e;margin:0;min-height:44px}
+  .outcome{display:none;margin-top:12px;background:#fff7db;border:2px dashed #e0a800;border-radius:14px;padding:11px 14px;font-size:15.5px;line-height:1.6;font-weight:500}
+  .outcome.show{display:block;animation:pop .3s ease}
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* ---------- choices ---------- */
+  .choices{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:4px 14px 16px}
+  .choice{border:3px solid #17203a;border-radius:18px;padding:14px 12px;font-size:16.5px;font-weight:900;line-height:1.45;text-align:center;box-shadow:4px 4px 0 #17203a;transition:transform .1s,box-shadow .1s;color:#17203a}
+  .choice small{display:block;font-size:12px;font-weight:700;opacity:.55;margin-top:5px;letter-spacing:.15em}
+  .choice.a{background:#ffe3e3}
+  .choice.b{background:#d8f3ee}
+  .choice:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #17203a}
+  .choice:disabled{opacity:.45;cursor:default}
+  .continue{grid-column:1/-1;background:#ffd23f;font-size:19px;display:none}
+  .continue.show{display:block;animation:pop .3s ease}
+  .choices.done .choice:not(.continue){display:none}
+  .hint{flex:none;text-align:center;font-size:12.5px;color:#8a90a8;font-weight:700;padding:0 14px 14px;margin-top:-6px}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;overflow-y:auto;padding:26px 20px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .overlay.show{display:flex}
+  #startScreen{background:linear-gradient(180deg,#4cc9f0 0,#a8e6ff 42%,#fdf6e3 78%)}
+  #endScreen{background:linear-gradient(180deg,#2b2d5c 0,#5a3d99 55%,#fdf6e3 115%);color:#17203a}
+  .gametitle{font-family:"ZCOOL KuaiLe",sans-serif;font-size:52px;line-height:1.15;text-align:center;margin:8px 0 4px;color:#17203a;text-shadow:3px 3px 0 #ffd23f}
+  .subtitle{text-align:center;font-weight:900;font-size:16px;color:#2b3a6e;margin:0 0 6px}
+  .rules{background:rgba(255,255,255,.88);border:2.5px solid #17203a;border-radius:18px;box-shadow:4px 4px 0 #17203a;padding:13px 17px;font-size:15px;line-height:1.75;font-weight:500;margin:12px 0 16px}
+  .rules b{color:#d90429}
+  .picklab{font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px;text-align:center;margin:0 0 10px}
+  .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .role{background:#fff;border:3px solid #17203a;border-radius:18px;padding:14px 6px 12px;text-align:center;box-shadow:3px 3px 0 #17203a;transition:transform .12s}
+  .role:active{transform:scale(.96)}
+  .role .face{font-size:40px;line-height:1.1}
+  .role .rname{font-family:"ZCOOL KuaiLe",sans-serif;font-size:20px;margin:4px 0 2px}
+  .role .rdesc{font-size:12px;color:#6b7394;font-weight:700;line-height:1.5;padding:0 4px}
+  .role .rstats{font-size:12px;font-weight:900;margin-top:7px;line-height:1.6}
+  .best{text-align:center;font-weight:900;color:#2b3a6e;margin-top:16px;font-size:14.5px;min-height:20px}
+
+  .endcard{background:#fff;border:3px solid #17203a;border-radius:24px;box-shadow:6px 6px 0 #17203a;padding:24px 20px;text-align:center;margin:auto 0}
+  .grade{font-family:"ZCOOL KuaiLe",sans-serif;font-size:76px;line-height:1;color:#ffb703;text-shadow:3px 3px 0 #17203a}
+  .endtitle{font-family:"ZCOOL KuaiLe",sans-serif;font-size:33px;margin:8px 0 8px;line-height:1.3}
+  .endtext{font-size:15.5px;line-height:1.75;color:#39415e;margin:0 0 14px}
+  .endstats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:0 0 16px}
+  .endstats div{background:#fdf6e3;border:2px solid #17203a;border-radius:12px;padding:7px 2px;font-size:12px;font-weight:900}
+  .endstats b{display:block;font-size:19px}
+  .bigbtn{width:100%;border:3px solid #17203a;border-radius:16px;background:#ffd23f;font-size:19px;font-weight:900;padding:14px;box-shadow:4px 4px 0 #17203a;color:#17203a}
+  .bigbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #17203a}
+  .ghostbtn{width:100%;border:3px solid #17203a;border-radius:16px;background:#fff;font-size:16px;font-weight:900;padding:12px;margin-top:10px;box-shadow:4px 4px 0 #17203a;color:#17203a}
+  .ghostbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #17203a}
+  .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:21}
+  .confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}
+  @media(max-width:380px){
+    .gametitle{font-size:44px}.scene{height:140px}.evtitle{font-size:24px}
+    .stat .num{font-size:16px}.choice{font-size:15px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <div class="topbar">
+    <div class="daypill">第 <b id="dayNum">1</b> / 30 天</div>
+    <div class="weekday" id="weekday">星期一</div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="soundBtn" aria-label="音效开关">🔊</button>
+    <button class="iconbtn" id="restartBtn" aria-label="重新开始">↻</button>
+  </div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="cardwrap">
+    <div class="card" id="card">
+      <div class="scene" id="scene"></div>
+      <div class="cardbody">
+        <h2 class="evtitle" id="evTitle"></h2>
+        <p class="evtext" id="evText"></p>
+        <div class="outcome" id="outcome"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="choices" id="choices">
+    <button class="choice a" id="choiceA"></button>
+    <button class="choice b" id="choiceB"></button>
+    <button class="choice continue" id="continueBtn">继续 →</button>
+  </div>
+  <div class="hint">点按钮，或左右滑动卡片做选择 · 任何一项属性归零就提前放假</div>
+
+  <!-- start -->
+  <div class="overlay show" id="startScreen">
+    <h1 class="gametitle">校园生存<br>挑战</h1>
+    <p class="subtitle">活过 30 天，撑到期末考试！</p>
+    <div class="rules">
+      每天遇到一件事，<b>二选一</b>做决定。<br>
+      体力、学习、人缘、心情、生活费五项属性互相牵扯，<b>任何一项归零</b>，学期提前结束。<br>
+      撑到第 30 天期末考，按总评解锁你的专属结局。
+    </div>
+    <p class="picklab">— 先选你的身份 —</p>
+    <div class="roles" id="roles"></div>
+    <div class="best" id="bestLine"></div>
+  </div>
+
+  <!-- end -->
+  <div class="overlay" id="endScreen">
+    <div class="endcard">
+      <div class="grade" id="endGrade">S</div>
+      <h2 class="endtitle" id="endTitle"></h2>
+      <p class="endtext" id="endText"></p>
+      <div class="endstats" id="endStats"></div>
+      <button class="bigbtn" id="againBtn">再来一局</button>
+      <button class="ghostbtn" id="changeRoleBtn">换个身份</button>
+    </div>
+  </div>
+  <div class="confetti" id="confetti"></div>
+</div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+var STATS=[
+  {k:"hp",   lab:"体力",  color:"#ef476f"},
+  {k:"study",lab:"学习",  color:"#4361ee"},
+  {k:"social",lab:"人缘", color:"#06d6a0"},
+  {k:"mood", lab:"心情",  color:"#ffb703"},
+  {k:"money",lab:"生活费",color:"#9d4edd"}
+];
+var ROLES=[
+  {name:"学霸",face:"🤓",desc:"书不离手\n考试稳如老狗",init:{hp:48,study:82,social:42,mood:52,money:55}},
+  {name:"社牛",face:"😎",desc:"全校都认识\n朋友遍天下",init:{hp:58,study:45,social:85,mood:72,money:50}},
+  {name:"体育生",face:"💪",desc:"跑得快跳得高\n干饭第一名",init:{hp:88,study:42,social:60,mood:65,money:48}}
+];
+/* fx order: hp study social mood money */
+function E(loc,title,text,a,ao,afx,b,bo,bfx){return{loc:loc,title:title,text:text,choices:[{t:a,out:ao,fx:afx},{t:b,out:bo,fx:bfx}]}}
+var EVENTS=[
+E("宿舍","闹钟响了三遍","早上6:40，闹钟第3次响起。被窝像有魔力，第一节还是班主任的课。","弹射起床，冲去教室","你以百米冲刺的速度赶到教室，班主任点头：不错。",[-6,4,2,0,0],"再睡五分钟……","五分钟变成四十分钟，你顶着鸡窝头溜进后门。",[8,-5,0,4,0]),
+E("食堂","食堂阿姨的手","打饭时阿姨的手抖得像筛子，肉全抖回去了，只剩两块土豆。","撒娇：阿姨多给点肉嘛","阿姨被逗笑，哐哐给你加了两大勺肉。",[6,0,4,6,0],"默默接受，吃土豆","土豆也挺香……就是下午饿得肚子直叫。",[-4,0,0,-3,0]),
+E("教室","同桌求抄作业","同桌把作业本推过来：江湖救急，抄一下数学作业，奶茶我请！","借他抄，奶茶到手","奶茶真甜，但老师好像往这边看了一眼……",[0,-3,7,5,0],"拒绝：自己写","同桌哀嚎着自己写了，你心里踏实。",[0,4,-4,0,0]),
+E("操场","体育课测800米","体育老师吹哨：今天测800米，计入期末成绩！全班一片哀嚎。","拼了，冲进前三","你跑出个人最好成绩，同学喊你大神。",[-10,3,6,6,0],"匀速慢跑，及格就行","稳稳及格，不累不喘，养生跑法。",[-3,1,0,2,0]),
+E("教室","老师突然提问","老师目光扫过全班，停在你身上：这道题，你来回答。","硬着头皮站起来答","居然答对了！老师：坐下吧，很好。",[-2,7,4,6,0],"假装低头找东西","老师点名了别人，你躲过一劫但心虚。",[0,-2,-2,3,0]),
+E("校门口","校门口的烤肠摊","放学路过烤肠摊，香味直往鼻子里钻。一根3块，钱包在哭泣。","买！快乐无价","烤肠真香，今天的快乐达标了。",[3,0,0,8,-6],"忍住，回家吃饭","你咽着口水走开，省下的钱买了练习册。",[0,3,0,-4,4]),
+E("宿舍","室友打呼噜","半夜室友呼噜震天响，你数羊数到第800只。明天还有早自习。","戴上耳塞，强行入睡","耳塞立大功，勉强睡了个整觉。",[5,0,0,-2,-2],"把他推醒谈判","他道歉了，还赔你一包辣条。",[-3,0,3,3,0]),
+E("图书馆","图书馆占座大战","期末临近，图书馆座位比春运票还难抢。只剩一个靠窗的好位置。","书包一放，占了！","靠窗位置光线绝佳，效率翻倍。",[0,8,0,4,0],"回宿舍学吧","宿舍床的诱惑太大，学了20分钟就躺平。",[4,-4,0,5,0]),
+E("教室","班主任查手机","班主任悄无声息出现在后门窗口——传说中的死亡凝视！你手机还在桌洞里亮着。","秒塞进书包深处","千钧一发！班主任转身走了。",[-3,0,0,-2,0],"继续刷，赌他没看见","赌输了。手机被没收一周，心在滴血。",[0,5,0,-10,0]),
+E("食堂","新菜品试吃","食堂推出新菜：草莓炒芹菜、月饼炒辣椒。窗口前围满了勇士。","当勇士，尝一口","味道……很创新。你成了朋友圈的勇士。",[-4,0,6,5,-3],"老实吃番茄炒蛋","稳妥的选择，胃很感激你。",[5,0,0,2,-3]),
+E("操场","篮球赛缺人","隔壁班约战篮球赛，队长冲你喊：就差你一个了，来不来？","上场！绝杀他们","你投进绝杀球，全场沸腾！",[-9,0,9,9,0],"算了，我要复习","你复习了一下午，球赛输了有点可惜。",[2,7,-4,-2,0]),
+E("教室","橡皮擦大战","后排同学拿橡皮擦丢你，第三次了。老师正在板书。","反手一个精准回击","正中靶心，全班憋笑，老师回头一脸疑惑。",[0,-3,6,7,0],"忍了，记小本本","你把仇记在心里，专注听讲。",[0,5,-2,-3,0]),
+E("宿舍","热水卡没钱了","洗澡洗到一半，热水停了！卡里余额为零，浑身泡沫。","冷水冲完，硬汉本汉","透心凉，你哆嗦着冲完，体质+1。",[-6,0,2,4,0],"喊室友送卡救援","室友百米冲刺送卡，感动中国好室友。",[2,0,6,3,-4]),
+E("校门口","捡到一张饭卡","校门口地上躺着一张饭卡，余额显示还有87块。失主名字不认识。","交到门卫室","失主找回饭卡，托门卫给你带了句谢谢和一瓶饮料。",[0,0,7,6,0],"……先放兜里","你心虚了一整天，最后还是交了，觉睡得不踏实。",[0,0,-3,-6,5]),
+E("教室","小组作业划水怪","小组作业里有个组员全程划水，汇报时却抢着讲你的部分。","当场拆穿他","老师明察秋毫，划水怪被扣分，你大快人心。",[0,5,2,7,0],"算了，以和为贵","你忍了，但越想越气，晚上多吃了一碗饭。",[3,0,4,-5,0]),
+E("操场","晨跑打卡","学校搞晨跑打卡，连续7天有奖品。冬天6点的被窝格外香。","坚持打卡，拿奖品","奖品是个保温杯，你成了晨跑之星。",[-7,2,5,6,3],"放弃，睡觉要紧","睡饱的感觉真好，就是体测有点虚。",[8,0,0,5,0]),
+E("食堂","拼桌遇到crush","食堂人满为患，只剩crush对面的位置。心跳开始加速。","端着盘子坐过去","聊了十分钟！他/她说你今天的鞋很好看。",[0,0,8,10,-2],"端着盘子站着吃","你站着吃完了整顿饭，腿麻了，心也麻了。",[-5,0,-3,-5,0]),
+E("教室","英语听力翻车","听力音频滋滋啦啦，听得像外星语。周围同学都在奋笔疾书。","凭语感蒙，蒙出奇迹","对答案发现蒙对大半，运气爆棚。",[0,4,0,7,0],"认真听，逐词攻克","虽然难，但你听懂了关键句，进步了。",[-2,6,0,2,0]),
+E("宿舍","宿舍夜谈会","熄灯后夜谈会开启，从八卦聊到人生理想，已经凌晨1点。","聊！青春就该这样","你们聊到3点，感情升温，就是明天要困死。",[-9,0,9,8,0],"戴耳塞先睡为敬","你睡了个好觉，错过了惊天大瓜。",[9,0,-4,0,0]),
+E("图书馆","借到绝版漫画","图书馆角落发现一套绝版漫画，正好没人借。作业还没写完。","先看为敬，作业再说","漫画太好看了，作业只能熬夜补。",[-4,-6,0,9,0],"先写作业再看","写完作业看漫画，快乐加倍还不心虚。",[-2,6,0,6,0]),
+E("校门口","卖花的小女孩","校门口小女孩抱着花：哥哥/姐姐，买朵花吧，5块一朵。","买一朵，送给同桌","同桌收到花愣住三秒，脸红了。",[0,0,8,7,-5],"摆摆手走开","你走开后有点后悔，明天要是还在就买。",[0,0,0,-3,0]),
+E("教室","粉笔灰的洗礼","擦黑板时一阵风，粉笔灰扑了你一脸，全班笑翻。","自嘲：我这是限定皮肤","全班笑得更欢了，你成了气氛担当。",[0,0,7,6,0],"默默去洗脸","洗脸回来，老师夸你值日认真。",[2,2,2,-2,0]),
+E("操场","放风筝大赛","学校组织放风筝，你的风筝是全场最丑的，但风很大。","丑没关系，飞得高就行","你的丑风筝飞得最高，全场惊呼。",[-4,0,7,9,0],"把风筝送给小朋友","小朋友开心极了，你收获一个大大的笑脸。",[0,0,6,7,-2]),
+E("食堂","免费汤的诱惑","食堂免费汤今天是紫菜蛋花汤，排队的人绕了三圈。","排！免费的最香","汤鲜味美，省下一笔饮料钱。",[4,0,2,5,4],"不排了，买饮料","饮料8块，快乐但钱包疼。",[2,0,0,6,-7]),
+E("教室","传纸条被截获","你和朋友传纸条聊周末计划，纸条在半路被老师截获。老师展开看了看。","主动承认，态度诚恳","老师：下课来办公室。还好没当众念。",[0,2,-2,-4,0],"装作与我无关","朋友一个人扛下了所有，你良心不安。",[0,0,-7,2,0]),
+E("宿舍","泡面之夜","晚自习后饿得前胸贴后背，宿舍只剩一桶老坛酸菜。室友也盯着它。","一人一半，分着吃","半桶泡面吃出满汉全席的幸福感。",[5,0,7,6,-2],"独吞！先下手为强","吃是吃饱了，室友的眼神能杀人。",[8,0,-8,3,-3]),
+E("教室","月考成绩公布","月考成绩贴在墙上，围满了人。你的名字在第几行？","挤进去看","进步了15名！努力没有白费。",[0,6,3,9,0],"等没人了再看","等了一天，悬着的心终于落地：稳中有进。",[0,4,0,3,0]),
+E("校门口","共享单车没电了","骑共享单车去买资料，半路没电了，离学校还有2公里。","推着走，顺便散步","夕阳很美，你推着车走完，腿有点酸。",[-7,0,0,4,-3],"打车回学校","15块打车费，心疼但舒服。",[3,0,0,4,-9]),
+E("操场","啦啦队招募","运动会啦啦队招人，队长说你形象气质佳。训练要占午休时间。","加入！C位出道","表演大获成功，你成了校园小名人。",[-8,0,10,9,0],"拒绝，午休要睡觉","睡饱了，但看表演时有点羡慕。",[7,0,-3,2,0]),
+E("图书馆","自习室的呼噜声","对面同学睡着了，呼噜声此起彼伏，全自习室都在憋笑。","轻轻叫醒他","他醒来一脸懵，道谢后请你喝了水。",[0,4,5,4,0],"戴上耳机继续学","专注力拉满，学完了整章。",[0,7,0,2,0]),
+E("教室","值日生逃跑事件","今天的值日生跑了，黑板没擦、地没扫。班主任马上要来检查。","我来补上，速战速决","赶在检查前弄完，班主任夸全班卫生好。",[-5,0,6,5,0],"装作不知道","被查到了，全班加扫一周。",[0,0,-6,-5,0]),
+E("食堂","辣椒挑战","朋友发起挑战：吃完这盘变态辣鸡翅，输的人请奶茶。","接！我无辣不欢","你面不改色吃完，朋友目瞪口呆请了奶茶。",[-5,0,7,8,0],"认怂，请奶茶保命","奶茶钱花了，但胃保住了。",[3,0,3,2,-8]),
+E("宿舍","蚊子军团来袭","宿舍飞进一只蚊子，专挑你咬。半夜你被痒醒三次。","开灯全宿舍围剿","大战三百回合，蚊子卒，全宿舍欢呼。",[-6,0,6,6,0],"裹紧被子当蚕蛹","热出一身汗，蚊子在被子外嗡嗡嘲笑。",[-3,0,0,-4,0]),
+E("教室","老师的口头禅","全班在赌老师今天说几次“这道题我讲过”。你押了5次。","认真数，顺便听讲","正好5次！还顺便把知识点听懂了。",[0,6,5,7,0],"不参与，好好听讲","你听懂了全课，就是错过了一场好戏。",[0,7,-2,0,0]),
+E("校门口","文具店大促销","文具店清仓：笔记本买一送一，贴纸5毛一张。你走不动道了。","买买买，囤货快乐","囤了一抽屉文具，快乐但钱包空了。",[0,3,0,8,-10],"只买必需品","理性消费，买了两支笔就走。",[0,3,0,2,-3]),
+E("操场","雨后彩虹","暴雨过后操场上空出现双彩虹，全校都在拍照。晚自习要迟到了。","先拍照，迟到也值","照片刷爆朋友圈，晚自习迟到2分钟被瞪了一眼。",[0,-3,6,10,0],"冲去晚自习","你准时到了，彩虹在窗外慢慢消失。",[2,5,0,-2,0]),
+E("食堂","阿姨的隐藏菜单","食堂阿姨悄悄说：今天有隐藏菜单，红烧肉饭，只给熟客。","必须来一份！","红烧肉入口即化，这是幸福的味道。",[7,0,3,9,-6],"还是吃青菜面吧","青菜面清淡健康，就是有点馋隔壁桌。",[5,0,0,0,-3]),
+E("教室","同桌的橡皮章","同桌刻了个橡皮章，到处盖章：作业本、课本、你的手背。","回敬他一个大章","你们盖章大战，笑到肚子疼。",[0,-2,7,8,0],"把手藏起来","你保住了手背，错过了快乐。",[0,3,-2,0,0]),
+E("宿舍","停电之夜","宿舍突然停电，黑漆漆一片。有人开始讲鬼故事，气氛拉满。","加入鬼故事大会","你讲的故事吓得全宿舍尖叫，封神之夜。",[-4,0,9,9,0],"早点睡，明天早起","黑暗中睡得格外香。",[9,0,-3,3,0]),
+E("图书馆","学长学姐的笔记","图书馆捐赠区有学霸学姐的手写笔记，字迹工整全是重点。","如获至宝，借走研读","笔记太强了，你的复习效率翻倍。",[0,10,0,6,0],"拍下来慢慢看","拍了200张照片，回去慢慢整理。",[-2,6,0,3,0]),
+E("教室","课间十分钟","课间10分钟：去小卖部要排队，去厕所要排队，趴着睡又怕睡过头。","趴下眯5分钟","5分钟回血，下一节课精神抖擞。",[6,2,0,3,0],"冲去小卖部买辣条","辣条到手，上课铃也响了，狂奔回教室。",[-3,0,3,7,-4]),
+E("校门口","流浪猫学长","校门口的橘猫学长又来蹭饭了，围着你喵喵叫，肚子圆滚滚。","买根火腿肠喂它","橘猫吃完蹭了蹭你的腿，治愈一整天。",[0,0,4,10,-3],"摸摸头就走","它冲你翻了个白眼，扭头找别人了。",[0,0,0,3,0]),
+E("操场","跳绳比赛","班级跳绳比赛，你被推选参赛。对手是隔壁班的跳绳王。","拼了，跳出残影","你超常发挥，险胜跳绳王！",[-9,0,8,9,0],"重在参与，稳扎稳打","成绩中规中矩，腿没废。",[-4,0,3,3,0]),
+E("教室","作文被当范文","语文老师说要念一篇范文，你听着听着发现——这不是我的作文吗！","表面淡定，内心狂喜","全班鼓掌，你的耳朵红透了。",[0,7,6,10,0],"低头假装不关我事","老师念完点名表扬，你还是被发现了。",[0,7,4,8,0]),
+E("食堂","生日惊喜","今天是你生日，朋友们在食堂角落藏了个小蛋糕，还点了蜡烛。","许愿吹蜡烛","愿望是：期末全过！蛋糕真甜。",[5,0,10,12,-2],"感动到说不出话","你眼眶湿了，这帮朋友没白交。",[5,0,10,11,0]),
+E("宿舍","洗衣机排队","宿舍楼洗衣机只剩一台能用，前面排了5个人，你的衣服堆成山。","手洗吧，自力更生","手洗一小时，衣服干净了，胳膊酸了。",[-7,0,0,2,3],"排队等，顺便背单词","等机器时背了50个单词，一举两得。",[-2,6,2,0,-3]),
+E("教室","地理老师的冷笑话","地理老师讲了个冷笑话，全班安静三秒。他期待地看着大家。","带头大笑捧场","老师笑得比谁都开心，这节课气氛超好。",[0,4,6,7,0],"保持沉默","老师默默翻开课本：我们继续上课。",[0,3,-2,-2,0]),
+E("校门口","奶茶第二杯半价","奶茶店第二杯半价，一个人喝不完两杯。朋友在旁边眼巴巴看着。","拼单！一人一杯","半价奶茶快乐翻倍，友谊升温。",[3,0,7,8,-5],"算了，喝水健康","你喝着白开水，看朋友喝奶茶。",[4,0,-2,-3,0]),
+E("操场","夕阳下的长跑","傍晚操场夕阳绝美，耳机里放着喜欢的歌。跑几圈还是回教室？","跑起来，追夕阳","跑完5圈浑身通透，烦恼全没了。",[-6,0,2,10,0],"回教室刷题","刷完一套卷子，成就感拉满。",[0,8,0,4,0]),
+E("图书馆","占座的书","自习室有个座位只放了本书占座两小时，人一直没来。你站着找了半天。","把书挪开，坐下学","学了两小时，原主人始终没出现。",[0,8,-2,4,0],"继续找别的座","找到角落小座，勉强能学。",[-2,5,0,-2,0]),
+E("教室","班费买了班宠","班费买了只仓鼠当班宠，轮到你这周照顾它。它半夜跑轮子。","精心照顾，云吸鼠","仓鼠被你养得圆滚滚，全班都来围观。",[-3,0,8,9,-3],"交给同桌代管","同桌养得也不错，你偶尔去逗逗。",[2,0,3,5,0]),
+E("食堂","汤洒了","端着汤转身，和人撞了个满怀。汤洒了一半，对方衣服也湿了。","赶紧道歉，帮忙擦","对方摆摆手说没事，还帮你重新打了汤。",[2,0,6,3,-2],"溜了溜了","你溜得快，但愧疚了一下午。",[0,0,-5,-6,0]),
+E("宿舍","闹钟定错了","你把闹钟定成了周六模式，周一早上睡过头，班主任电话打到宿舍。","狂奔去教室道歉","你气喘吁吁道歉，班主任让你站着听一节。",[-8,2,0,-5,0],"装病请假一天","请假成功，在宿舍躺了一天，心虚但舒服。",[10,-7,-2,6,0]),
+E("教室","数学压轴题","数学卷最后一道压轴题，全班只有学霸做出来了。你盯着它半小时。","死磕到底","灵光一闪！解出来了，爽到飞起。",[-4,10,2,9,0],"先跳过，做别的","基础分拿稳了，压轴题留给学霸。",[0,5,0,2,0]),
+E("校门口","快递到了","网购的零食大礼包到了，快递柜在校门口。抱回去的路上全是目光。","大方分享，见者有份","零食分了一圈，你成了宿舍楼的人气王。",[3,0,10,8,-4],"藏好，独享快乐","半夜偷吃零食，快乐但有点孤单。",[5,0,-3,7,-4]),
+E("操场","拔河比赛","班级拔河决赛，对面全是壮汉。班主任亲自在旁边喊口号。","拼尽全力，脸都红了","绝地翻盘！全班抱在一起欢呼。",[-10,0,9,10,0],"保存体力，意思一下","输了比赛，班主任说重在参与。",[-3,0,-3,-3,0]),
+E("教室","英语角邀请","外教邀请你参加英语角，全程英文交流。你口语有点结巴。","去！结巴也要说","聊了半小时，口语居然顺溜了不少。",[-2,8,6,7,0],"婉拒，怕出丑","你在宿舍默默背了单词，也算进步。",[0,5,-2,0,0]),
+E("食堂","最后一份糖醋排骨","窗口只剩最后一份糖醋排骨，你和另一个同学同时伸出手。","让给他，风度拉满","他感激涕零，后来请你吃了鸡腿。",[3,0,8,5,0],"先下手为强","排骨真香，就是有点不好意思。",[7,0,-3,6,-4]),
+E("宿舍","大扫除检查","宿管阿姨要来检查卫生，宿舍乱得像战场。只剩20分钟。","全宿舍总动员","20分钟奇迹！阿姨夸你们是模范宿舍。",[-7,0,7,7,0],"把杂物塞进柜子","柜子门差点关不上，惊险过关。",[-3,0,3,2,0])
+];
+var SPECIALS={
+  7:E("教室","第7天 · 周考来袭","开学第一周结束，周考卷子发下来。题目比想象中难，时间一分一秒流逝。","稳扎稳打，先易后难","你发挥稳定，成绩中上，老师点头认可。",[-5,8,2,5,0],"专攻难题，搏一搏","难题没攻下，基础题也没做完，亏了。",[-6,-4,0,-6,0]),
+  15:E("操场","第15天 · 运动会","校运动会开幕！你报了两个项目，全班都在看台上为你加油。","全力以赴，冲刺到底","你拿了名次，奖牌挂脖子上闪闪发光。",[-12,0,10,11,4],"重在参与，保存实力","你完赛了，名次一般，但玩得很开心。",[-6,0,5,7,0]),
+  22:E("教室","第22天 · 期中考试","期中考试三天连考，考完感觉身体被掏空。成绩下周公布。","考完复盘，查漏补缺","复盘发现几个漏洞，及时补上了。",[-6,9,0,3,0],"考完就忘，放飞自我","玩了三天，爽是爽，知识也忘得差不多了。",[8,-6,5,9,-5]),
+  30:E("教室","第30天 · 期末大考","最后一战！期末考试卷发下来，这一学期的努力都在这张卷子上。","深呼吸，提笔开战","你下笔如有神，整张卷子行云流水！",[-8,10,3,8,0],"检查三遍，稳中求胜","你仔细检查，改对了两道粗心题。",[-6,8,2,6,0])
+};
+var FAIL_ENDINGS={
+  hp:{title:"体力透支 · 医务室常客",text:"你倒在了去教室的路上，被同学抬进医务室。校医说：年轻人，身体是革命的本钱。这一学期，你提前放假了。"},
+  study:{title:"学习归零 · 被请家长",text:"成绩单红得刺眼，班主任把家长请到了办公室。补课大礼包已经在路上了……"},
+  social:{title:"人缘归零 · 孤岛少年",text:"食堂一个人吃，体育课一个人站。你成了校园里的孤岛，风一吹，心里凉凉的。"},
+  mood:{title:"心情归零 · emo到底",text:"你趴在桌上，什么都不想干。老师给你批了假条：先回家休息，调整好再回来。"},
+  money:{title:"生活费归零 · 吃土少年",text:"钱包比脸还干净，泡面都吃不起了。你含泪给家里打电话：妈，再打点生活费……"}
+};
+
+/* ================= state ================= */
+var state=null,bestDays=0,bestGrade="",soundOn=true,audioCtx=null;
+var $=function(id){return document.getElementById(id)};
+
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function clamp(v){return Math.max(0,Math.min(100,Math.round(v)))}
+
+/* ================= sound ================= */
+function beep(freq,dur,type,delay){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+(delay||0);
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+function sndClick(){beep(660,.08,"triangle")}
+function sndGood(){beep(523,.12,"triangle");beep(659,.12,"triangle",.09);beep(784,.18,"triangle",.18)}
+function sndBad(){beep(330,.15,"sawtooth");beep(220,.25,"sawtooth",.12)}
+function sndWin(){[523,659,784,1046].forEach(function(f,i){beep(f,.22,"triangle",i*.13)})}
+
+/* ================= scenes (SVG per location) ================= */
+var SCENES={
+"教室":{sky:"#ffe8b3",ground:"#e8b06a",main:"#fff3d6",roof:"#e76f51",label:"教室"},
+"食堂":{sky:"#ffd9c0",ground:"#e8a87c",main:"#fff0e0",roof:"#d90429",label:"食堂"},
+"操场":{sky:"#a8e6ff",ground:"#7bc96f",main:"#ffffff",roof:"#4361ee",label:"操场"},
+"宿舍":{sky:"#cdb4f6",ground:"#9d8bd0",main:"#f3efff",roof:"#5a3d99",label:"宿舍"},
+"图书馆":{sky:"#b8e6d5",ground:"#6aa88a",main:"#eafff3",roof:"#0a6e4f",label:"图书馆"},
+"校门口":{sky:"#a8e6ff",ground:"#c9c9c9",main:"#fff8e1",roof:"#e76f51",label:"校门口"}
+};
+function sceneSVG(loc){
+  var s=SCENES[loc]||SCENES["教室"];
+  var extra="";
+  if(loc==="操场")extra='<ellipse cx="240" cy="150" rx="150" ry="26" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/><circle cx="240" cy="150" r="10" fill="#fff"/>';
+  if(loc==="校门口")extra='<rect x="150" y="96" width="180" height="14" rx="6" fill="'+s.roof+'"/><rect x="165" y="110" width="10" height="48" fill="#8a5a3b"/><rect x="305" y="110" width="10" height="48" fill="#8a5a3b"/>';
+  if(loc==="图书馆")extra='<rect x="205" y="66" width="14" height="34" fill="#e63946"/><rect x="222" y="60" width="14" height="40" fill="#4361ee"/><rect x="239" y="68" width="14" height="32" fill="#ffb703"/>';
+  return '<svg viewBox="0 0 480 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+    +'<rect width="480" height="190" fill="'+s.sky+'"/>'
+    +'<circle cx="420" cy="38" r="24" fill="#ffd23f"/><circle cx="420" cy="38" r="32" fill="#ffd23f" opacity=".3"/>'
+    +'<ellipse cx="80" cy="36" rx="42" ry="14" fill="#fff" opacity=".9"/><ellipse cx="300" cy="26" rx="34" ry="11" fill="#fff" opacity=".8"/>'
+    +'<rect y="148" width="480" height="42" fill="'+s.ground+'"/>'
+    +'<rect x="170" y="58" width="140" height="92" rx="6" fill="'+s.main+'" stroke="#17203a" stroke-width="3"/>'
+    +'<path d="M158 62 L240 24 L322 62 Z" fill="'+s.roof+'" stroke="#17203a" stroke-width="3" stroke-linejoin="round"/>'
+    +'<rect x="226" y="108" width="28" height="42" rx="4" fill="#8a5a3b" stroke="#17203a" stroke-width="2.5"/>'
+    +'<rect x="186" y="76" width="26" height="24" rx="3" fill="#a8e6ff" stroke="#17203a" stroke-width="2.5"/>'
+    +'<rect x="268" y="76" width="26" height="24" rx="3" fill="#a8e6ff" stroke="#17203a" stroke-width="2.5"/>'
+    +'<circle cx="96" cy="112" r="30" fill="#2e9e5b" stroke="#17203a" stroke-width="3"/><rect x="91" y="132" width="10" height="24" fill="#8a5a3b"/>'
+    +'<circle cx="392" cy="118" r="24" fill="#2e9e5b" stroke="#17203a" stroke-width="3"/><rect x="388" y="134" width="9" height="20" fill="#8a5a3b"/>'
+    +'<circle cx="240" cy="140" r="13" fill="#ffd9b3" stroke="#17203a" stroke-width="2.5"/>'
+    +'<path d="M227 152 Q240 144 253 152 L256 168 L224 168 Z" fill="#4361ee" stroke="#17203a" stroke-width="2.5"/>'
+    +extra
+    +'</svg>'
+    +'<div class="locbadge">'+s.label+'</div>'
+    +'<div class="swipehint left" id="hintL">← 选A</div><div class="swipehint right" id="hintR">选B →</div>';
+}
+
+/* ================= render ================= */
+function renderStats(deltas){
+  var box=$("stats");box.innerHTML="";
+  STATS.forEach(function(st,i){
+    var v=state.stats[st.k];
+    var d=document.createElement("div");
+    d.className="stat"+(v<=20?" low":"");
+    d.innerHTML='<div class="lab">'+st.lab+'</div><div class="num">'+v+'</div>'
+      +'<div class="bar"><i style="width:'+v+'%;background:'+st.color+'"></i></div>';
+    if(deltas&&deltas[i]){
+      var s=document.createElement("span");s.className="delta";
+      s.textContent=(deltas[i]>0?"+":"")+deltas[i];
+      s.style.color=deltas[i]>0?"#0a9396":"#e63946";
+      d.appendChild(s);
+    }
+    box.appendChild(d);
+  });
+}
+var WEEK=["一","二","三","四","五","六","日"];
+function renderDay(){
+  $("dayNum").textContent=state.day;
+  $("weekday").textContent="星期"+WEEK[(state.day-1)%7]+(state.day%7>=6?" · 周末":"");
+  $("progressBar").style.width=((state.day-1)/30*100)+"%";
+}
+function currentEvent(){
+  if(SPECIALS[state.day])return SPECIALS[state.day];
+  return state.deck[state.deckIdx++];
+}
+function showEvent(){
+  state.event=currentEvent();
+  state.locked=false;
+  var ev=state.event;
+  $("scene").innerHTML=sceneSVG(ev.loc);
+  $("evTitle").textContent=ev.title;
+  $("evText").textContent=ev.text;
+  var oc=$("outcome");oc.className="outcome";oc.textContent="";
+  $("choices").className="choices";
+  $("continueBtn").className="choice continue";
+  var a=$("choiceA"),b=$("choiceB");
+  a.innerHTML=ev.choices[0].t+"<small>A · 左滑</small>";
+  b.innerHTML=ev.choices[1].t+"<small>B · 右滑</small>";
+  a.disabled=false;b.disabled=false;
+  var card=$("card");
+  card.style.transition="none";card.style.transform="translateX(0) rotate(0deg)";card.style.opacity="1";
+  renderDay();renderStats(null);
+}
+
+/* ================= game flow ================= */
+function startGame(roleIdx){
+  var role=ROLES[roleIdx];
+  state={day:1,role:role,stats:Object.assign({},role.init),
+         deck:shuffle(EVENTS.slice()),deckIdx:0,event:null,locked:false,over:false};
+  $("startScreen").classList.remove("show");
+  $("endScreen").classList.remove("show");
+  sndClick();
+  showEvent();
+}
+function choose(idx){
+  if(!state||state.locked||state.over)return;
+  state.locked=true;
+  var ch=state.event.choices[idx];
+  var deltas=ch.fx.slice();
+  var net=0;
+  STATS.forEach(function(st,i){
+    state.stats[st.k]=clamp(state.stats[st.k]+deltas[i]);
+    net+=deltas[i];
+  });
+  if(net>=0)sndGood();else sndBad();
+  renderStats(deltas);
+  var oc=$("outcome");
+  oc.textContent=ch.out;oc.className="outcome show";
+  $("choices").className="choices done";
+  var cb=$("continueBtn");
+  cb.className="choice continue show";
+  var dead=STATS.filter(function(st){return state.stats[st.k]<=0})[0];
+  if(dead){cb.textContent="查看结局 →";state.deadKey=dead.k;}
+  else if(state.day>=30){cb.textContent="期末成绩公布 →";}
+  else{cb.textContent="第 "+(state.day+1)+" 天 →";}
+}
+function nextDay(){
+  sndClick();
+  if(state.deadKey){endGame(false);return;}
+  if(state.day>=30){endGame(true);return;}
+  state.day++;
+  /* weekend recovery */
+  var weekendNote="";
+  if(state.day%7===6){
+    state.stats.hp=clamp(state.stats.hp+8);
+    state.stats.mood=clamp(state.stats.mood+6);
+    weekendNote="周末到了，睡个懒觉：体力+8，心情+6。";
+  }
+  showEvent();
+  if(weekendNote){
+    var oc=$("outcome");oc.textContent=weekendNote;oc.className="outcome show";
+  }
+}
+function gradeOf(avg){
+  if(avg>=72)return"S";if(avg>=60)return"A";if(avg>=48)return"B";if(avg>=36)return"C";return"D";
+}
+function endGame(survived){
+  state.over=true;
+  var vals=STATS.map(function(st){return state.stats[st.k]});
+  var avg=vals.reduce(function(a,b){return a+b},0)/5;
+  var title,text,grade;
+  if(!survived){
+    var f=FAIL_ENDINGS[state.deadKey];
+    title=f.title;text=f.text+"（你坚持了 "+state.day+" 天）";grade="D";
+    sndBad();
+  }else{
+    grade=gradeOf(avg);
+    var top=STATS[vals.indexOf(Math.max.apply(null,vals))];
+    var titles={
+      hp:"运动健将 · 操场之王",study:"学霸本霸 · 年级前十",social:"校园人气王",
+      mood:"快乐源泉 · 心态大师",money:"理财小能手 · 小金库满满"
+    };
+    var texts={
+      hp:"期末体测你一骑绝尘，体育老师想让你进校队。这一学期，你用汗水写下了青春。",
+      study:"成绩单发下来，全班围观：这分数也太稳了！班主任在家长会上点名表扬了你。",
+      social:"放假前一天，你的桌上堆满了小纸条和零食。全校都认识你，这人缘没谁了。",
+      mood:"这一学期风风雨雨，你始终笑嘻嘻的。同学说：跟你在一起，烦恼都变少了。",
+      money:"学期末打开小金库，你惊呆了：居然攒下这么多！寒假可以给自己买个大礼物了。"
+    };
+    title=titles[top.k];text=texts[top.k]+"（成功活过30天，总评 "+Math.round(avg)+" 分）";
+    sndWin();confetti();
+  }
+  if(state.day>bestDays||(survived&&grade<bestGrade)||!bestGrade){
+    if(state.day>=bestDays){bestDays=state.day;if(survived)bestGrade=grade;}
+  }
+  $("endGrade").textContent=grade;
+  $("endGrade").style.color={S:"#ffb703",A:"#06d6a0",B:"#4361ee",C:"#9d4edd",D:"#e63946"}[grade];
+  $("endTitle").textContent=title;
+  $("endText").textContent=text;
+  $("endStats").innerHTML=STATS.map(function(st){
+    return "<div>"+st.lab+"<b>"+state.stats[st.k]+"</b></div>";
+  }).join("");
+  $("progressBar").style.width="100%";
+  setTimeout(function(){$("endScreen").classList.add("show")},450);
+}
+function confetti(){
+  var box=$("confetti");box.innerHTML="";
+  var colors=["#ffd23f","#ef476f","#06d6a0","#4361ee","#9d4edd"];
+  for(var i=0;i<70;i++){
+    var p=document.createElement("i");
+    p.style.left=(Math.random()*100)+"%";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.8+Math.random()*1.6)+"s";
+    p.style.animationDelay=(Math.random()*.7)+"s";
+    box.appendChild(p);
+  }
+  setTimeout(function(){box.innerHTML=""},4500);
+}
+function toStart(){
+  sndClick();
+  $("endScreen").classList.remove("show");
+  $("startScreen").classList.add("show");
+  $("bestLine").textContent=bestDays?("最佳纪录：坚持 "+bestDays+" 天"+(bestGrade?" · 最高评级 "+bestGrade:"")):"";
+}
+
+/* ================= init ================= */
+$("roles").innerHTML=ROLES.map(function(r,i){
+  var s=r.init;
+  return '<button class="role" data-role="'+i+'"><div class="face">'+r.face+'</div>'
+    +'<div class="rname">'+r.name+'</div><div class="rdesc">'+r.desc.replace("\n","<br>")+'</div>'
+    +'<div class="rstats">体力'+s.hp+' 学习'+s.study+'<br>人缘'+s.social+' 心情'+s.mood+' 生活费'+s.money+'</div></button>';
+}).join("");
+Array.prototype.forEach.call(document.querySelectorAll(".role"),function(el){
+  el.addEventListener("click",function(){startGame(+el.getAttribute("data-role"))});
+});
+$("choiceA").addEventListener("click",function(){choose(0)});
+$("choiceB").addEventListener("click",function(){choose(1)});
+$("continueBtn").addEventListener("click",nextDay);
+$("againBtn").addEventListener("click",function(){
+  startGame(ROLES.indexOf(state.role));
+});
+$("changeRoleBtn").addEventListener("click",toStart);
+$("restartBtn").addEventListener("click",toStart);
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";if(soundOn)sndClick();
+});
+document.addEventListener("keydown",function(e){
+  if($("startScreen").classList.contains("show")||$("endScreen").classList.contains("show"))return;
+  if(e.key==="ArrowLeft")choose(0);
+  else if(e.key==="ArrowRight")choose(1);
+  else if((e.key===" "||e.key==="Enter")&&state&&state.locked){e.preventDefault();nextDay();}
+});
+
+/* swipe on card */
+(function(){
+  var card=$("card"),startX=null,dx=0;
+  card.addEventListener("pointerdown",function(e){
+    if(!state||state.locked||state.over)return;
+    startX=e.clientX;dx=0;card.style.transition="none";
+    card.setPointerCapture(e.pointerId);
+  });
+  card.addEventListener("pointermove",function(e){
+    if(startX===null)return;
+    dx=e.clientX-startX;
+    card.style.transform="translateX("+dx+"px) rotate("+(dx/18)+"deg)";
+    var hl=$("hintL"),hr=$("hintR");
+    if(hl)hl.style.opacity=dx<-24?Math.min(1,-dx/90):0;
+    if(hr)hr.style.opacity=dx>24?Math.min(1,dx/90):0;
+  });
+  function end(){
+    if(startX===null)return;
+    var d=dx;startX=null;dx=0;
+    card.style.transition="transform .28s ease,opacity .28s ease";
+    if(Math.abs(d)>85){
+      card.style.transform="translateX("+(d>0?420:-420)+"px) rotate("+(d>0?16:-16)+"deg)";
+      card.style.opacity="0";
+      var idx=d>0?1:0;
+      setTimeout(function(){
+        card.style.transition="none";card.style.transform="translateX(0) rotate(0deg)";card.style.opacity="1";
+        choose(idx);
+      },240);
+    }else{
+      card.style.transform="translateX(0) rotate(0deg)";
+      var hl=$("hintL"),hr=$("hintR");
+      if(hl)hl.style.opacity=0;if(hr)hr.style.opacity=0;
+    }
+  }
+  card.addEventListener("pointerup",end);
+  card.addEventListener("pointercancel",end);
+})();
+
+/* placeholder behind start screen */
+state={day:1,role:ROLES[0],stats:Object.assign({},ROLES[0].init),deck:shuffle(EVENTS.slice()),deckIdx:0,event:null,locked:false,over:false};
+showEvent();
+</script>
+</body>
+</html>
